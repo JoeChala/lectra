@@ -1,3 +1,4 @@
+from lectra.domain.retrieval import Chunk
 from lectra.evaluation.corpus import BENCHMARK_CHUNKS
 from lectra.infrastructure.retrieval.bm25 import BM25Retriever
 
@@ -35,3 +36,18 @@ def test_bm25_respects_top_k() -> None:
     )
 
     assert len(results) == 3
+
+
+def test_bm25_drops_chunks_without_matches() -> None:
+    chunks = [
+        Chunk("match", "doc", "paging divides memory", {}),
+        Chunk("other", "doc", "threads share resources", {}),
+    ]
+
+    results = BM25Retriever(chunks).retrieve("paging", top_k=2)
+
+    assert [result.chunk.id for result in results] == ["match"]
+
+
+def test_bm25_without_chunks_returns_nothing() -> None:
+    assert BM25Retriever([]).retrieve("paging") == []

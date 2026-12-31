@@ -1,6 +1,7 @@
 import argparse
 import sys
 
+from lectra.core.errors import EmbeddingError
 from lectra.domain.retrieval_strategy import RetrievalStrategy
 from lectra.evaluation.confidence_cases import NEW_RETRIEVAL_CASES
 from lectra.evaluation.corpus import BENCHMARK_CHUNKS
@@ -102,8 +103,8 @@ def main() -> None:
         retrievers = build_retrievers(include_laya=args.laya)
         compare("Original questions", retrievers, ALL_RETRIEVAL_CASES)
         scores, net_gain = compare("New questions", retrievers, NEW_RETRIEVAL_CASES)
-    except ConnectionError as exc:
-        sys.exit(f"Could not reach Ollama: {exc}")
+    except EmbeddingError as exc:
+        sys.exit(str(exc))
 
     passed = (
         net_gain >= REQUIRED_NET_GAIN
