@@ -76,7 +76,7 @@ Both styles have a maximum of 1,000 characters per chunk.
   one if the result fits the maximum. A sparse final slide merges backwards under the
   same rule. A slide over the maximum is split like prose.
 - **Prose:** pages are joined, then split with `RecursiveCharacterTextSplitter` using
-  150 characters of overlap. It prefers paragraph, line, then word boundaries, with
+  150 characters of overlap where a long paragraph is split. It prefers paragraph, line, then word boundaries, with
   sentence endings tried before words. Character offsets map each chunk back to its
   pages.
 

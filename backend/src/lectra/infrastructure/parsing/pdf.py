@@ -19,6 +19,9 @@ class PdfParser:
                 if document.needs_pass:
                     raise DocumentProcessingError(f"{name} is password-protected.")
 
+                if not document.is_pdf or document.page_count == 0:
+                    raise DocumentProcessingError(f"{name} is not a readable PDF.")
+
                 return [
                     ParsedPage(
                         number=number,
@@ -28,7 +31,7 @@ class PdfParser:
                     )
                     for number, page in enumerate(document, start=1)
                 ]
-        except pymupdf.FileDataError as exc:
+        except (RuntimeError, pymupdf.mupdf.FzErrorBase) as exc:
             raise DocumentProcessingError(f"{name} is not a readable PDF.") from exc
 
     @staticmethod

@@ -16,7 +16,6 @@ _SPLITTER = RecursiveCharacterTextSplitter(
     chunk_overlap=CHUNK_OVERLAP_CHARACTERS,
     separators=["\n\n", "\n", ". ", "? ", "! ", " ", ""],
     keep_separator="end",
-    add_start_index=True,
 )
 
 
@@ -77,19 +76,28 @@ def _split_group(pages: list[ParsedPage]) -> list[tuple[str, dict[str, Any]]]:
     def page_at(position: int) -> int | None:
         return [number for start, number in page_starts if start <= position][-1]
 
+    text = _join(pages)
     pieces = []
+    end = 0
 
-    for piece in _SPLITTER.create_documents([_join(pages)]):
-        start = piece.metadata["start_index"]
+    for content in _SPLITTER.split_text(text):
+        # Each piece ends after the previous one, so text repeated inside the
+        # overlap window cannot be mistaken for this piece.
+        search_from = max(
+            0,
+            end - CHUNK_OVERLAP_CHARACTERS,
+            end - len(content) + 1,
+        )
+        start = text.index(content, search_from)
+        end = start + len(content)
+
         first_page = page_at(start)
-        last_page = page_at(start + len(piece.page_content) - 1)
-
         metadata = (
             {}
             if first_page is None
-            else {"page_start": first_page, "page_end": last_page}
+            else {"page_start": first_page, "page_end": page_at(end - 1)}
         )
-        pieces.append((piece.page_content, metadata))
+        pieces.append((content, metadata))
 
     return pieces
 

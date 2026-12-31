@@ -103,6 +103,16 @@ def test_paragraphs_from_neighbouring_pages_share_a_chunk() -> None:
     assert (1, 2) in {page_range(chunk) for chunk in chunks}
 
 
+def test_heading_repeated_from_previous_page_keeps_its_own_page() -> None:
+    first = numbered_words("a", 966) + " The next section covers Deadlock"
+    second = "Deadlock\n\n" + numbered_words("b", 1500)
+
+    chunks = chunk_pages("doc", make_pages(first, second), PROSE)
+    heading = next(chunk for chunk in chunks if chunk.content == "Deadlock")
+
+    assert page_range(heading) == (2, 2)
+
+
 def test_prose_prefers_sentence_endings() -> None:
     sentence = "word " * 35 + "end."
 

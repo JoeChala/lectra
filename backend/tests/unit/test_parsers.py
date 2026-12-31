@@ -49,6 +49,18 @@ def test_rotated_page_reports_displayed_size() -> None:
         pytest.param(b"not a pdf", id="corrupt"),
         pytest.param(b"", id="empty"),
         pytest.param(
+            make_pdf([(595, 842, "Notes")]).replace(b"/Kids", b"/Kidz"),
+            id="damaged page tree",
+        ),
+        pytest.param(
+            make_pdf([(595, 842, "Notes")]).replace(b"/Count 1", b"/Count 0"),
+            id="no pages",
+        ),
+        pytest.param(
+            b"<!DOCTYPE html><html><body><p>Please sign in</p></body></html>",
+            id="html named pdf",
+        ),
+        pytest.param(
             make_pdf(
                 [(595, 842, "Secret")],
                 encryption=pymupdf.PDF_ENCRYPT_AES_256,
