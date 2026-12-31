@@ -108,14 +108,15 @@ Unit tests build small PDFs in memory, so no course files enter the repository:
 
 Each item gets its own design. The order after ingestion is proposed, not agreed.
 
-1. **Mathematical equations** (a stated priority): keep equations intact when
-   parsing and chunking, and make them searchable.
+1. **Maths before models** (a stated priority): make decisions with deterministic
+   formulas and rules where they work, instead of sending a request to an LLM.
 2. **Telemetry**: learn from real use to improve the app. What is recorded, and
    whether it ever leaves the machine, is undecided.
 3. **OCR and images**: scans, handwriting and diagrams.
 
-This piece supports them by keeping parsing separate from chunking, so a parser that
-understands equations or scans can be swapped in, and by reporting pages without text,
+Ingestion follows the first item already: it makes no model calls. It supports the
+others by keeping parsing separate from chunking, so a parser that
+understands scans can be swapped in, and by reporting pages without text,
 which are the ones OCR will need.
 
 ## Left to the builder
