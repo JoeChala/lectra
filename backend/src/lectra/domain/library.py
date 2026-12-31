@@ -3,9 +3,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class LibraryEntry:
-    """Describes one saved file."""
+    """Describes one saved file, identified by its path."""
 
-    document_id: str
     name: str
     path: str
     kind: str

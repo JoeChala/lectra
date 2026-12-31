@@ -36,17 +36,19 @@ Lectra its first usable form. It writes no answers.
   server when it starts with `http://` or `https://`.
 - One collection, `lectra_chunks`, with cosine distance. Each point holds the chunk's
   text and metadata, and its document's ID, name, path, source type and kind.
-- Point IDs are derived from chunk IDs, so they are the same every time.
+- Every save uses new point IDs, so it never overwrites the earlier version.
 - Chunks are embedded in batches of 64.
 
 ### Adding a file again
 
-A file replaces an earlier one when its contents or its full path match. This covers
-edited files and moved or renamed ones. Matching on name alone would let `week1.pdf`
-from one course delete `week1.pdf` from another.
+A saved file is identified by its full path, so adding a path again replaces what was
+saved for it. If the same contents are saved under a path that no longer exists, that
+entry is removed too, which covers moved and renamed files. Copies that both exist are
+kept separately, as are files that only share a name.
 
-Every chunk is embedded before anything old is deleted, so a failure in Ollama leaves
-the earlier version searchable.
+Every chunk is embedded before anything is written, and the new version is saved before
+the old one is removed. A save that fails or is stopped removes what it had written, so
+the earlier version stays searchable.
 
 ## Searching
 

@@ -53,6 +53,9 @@ def run(argv: list[str], *, location: str, embeddings: Embeddings) -> int:
     except LectraRAGError as exc:
         print(exc, file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("Stopped.", file=sys.stderr)
+        return 130
 
     return 0
 
@@ -136,7 +139,7 @@ def _search(library: QdrantLibrary, query: str, strategy: str, top_k: int) -> No
 
     search = build_search(library, RetrievalStrategy(strategy), top_k=top_k)
     results = search.retrieve(query, top_k=top_k)
-    names = {entry.document_id: entry.name for entry in library.entries()}
+    names = {entry.path: entry.name for entry in library.entries()}
 
     if not results:
         print("No matches.")
@@ -160,7 +163,7 @@ def _list(library: QdrantLibrary) -> None:
 
 def _remove(library: QdrantLibrary, target: str) -> None:
     entry = find_entry(library.entries(), target)
-    library.remove(entry.document_id)
+    library.remove(entry.path)
     print(f"Removed {entry.name} from Lectra. The file itself was not deleted.")
 
 

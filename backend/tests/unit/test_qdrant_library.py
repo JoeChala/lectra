@@ -1,4 +1,6 @@
+import sqlite3
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fake_embeddings import FailingEmbeddings, WordEmbeddings
@@ -50,7 +52,11 @@ def test_chunks_survive_reopening(tmp_path: Path) -> None:
         library.add(document, tmp_path / "notes.pdf")
 
     with open_library(tmp_path) as library:
-        assert library.chunks() == document.chunks
+        chunks = library.chunks()
+
+    assert [(chunk.content, chunk.metadata) for chunk in chunks] == [
+        (chunk.content, chunk.metadata) for chunk in document.chunks
+    ]
 
 
 def test_entries_describe_files(tmp_path: Path) -> None:
@@ -59,9 +65,7 @@ def test_entries_describe_files(tmp_path: Path) -> None:
     with open_library(tmp_path) as library:
         library.add(make_document("doc", "paging", "threads"), path)
 
-        assert library.entries() == [
-            LibraryEntry("doc", "notes.pdf", str(path), "slides", 2)
-        ]
+        assert library.entries() == [LibraryEntry("notes.pdf", str(path), "slides", 2)]
 
 
 def test_retrieve_finds_closest_chunk(tmp_path: Path) -> None:
@@ -71,7 +75,9 @@ def test_retrieve_finds_closest_chunk(tmp_path: Path) -> None:
         library.add(document, tmp_path / "notes.pdf")
         results = library.retrieve("threads in a process", top_k=1)
 
-    assert [result.chunk for result in results] == [document.chunks[1]]
+    assert [result.chunk.content for result in results] == ["threads share a process"]
+    assert results[0].chunk.metadata == {"page_start": 2, "page_end": 2}
+    assert results[0].chunk.document_id == str(tmp_path / "notes.pdf")
 
 
 def test_empty_library(tmp_path: Path) -> None:
@@ -99,7 +105,7 @@ def test_edited_file_replaces_it(tmp_path: Path) -> None:
         library.add(make_document("after", "new"), path)
 
         assert contents(library) == ["new"]
-        assert [entry.document_id for entry in library.entries()] == ["after"]
+        assert len(library.entries()) == 1
 
 
 def test_moved_file_replaces_it(tmp_path: Path) -> None:
@@ -114,12 +120,29 @@ def test_moved_file_replaces_it(tmp_path: Path) -> None:
         ]
 
 
+def test_copies_are_separate_files(tmp_path: Path) -> None:
+    paths = [tmp_path / "week1.pdf", tmp_path / "week2.pdf"]
+
+    with open_library(tmp_path) as library:
+        for path in paths:
+            path.write_bytes(b"same")
+            library.add(make_document("same", "paging", name=path.name), path)
+
+        assert [entry.name for entry in library.entries()] == ["week1.pdf", "week2.pdf"]
+        assert len({chunk.id for chunk in library.chunks()}) == 2
+
+        library.add(make_document("edited", "threads", name="week2.pdf"), paths[1])
+
+        assert contents(library) == ["paging", "threads"]
+
+
 def test_same_name_in_another_folder_is_kept(tmp_path: Path) -> None:
     with open_library(tmp_path) as library:
         library.add(make_document("b", "threads"), tmp_path / "b" / "notes.pdf")
         library.add(make_document("a", "paging"), tmp_path / "a" / "notes.pdf")
 
-        assert [entry.document_id for entry in library.entries()] == ["a", "b"]
+        assert contents(library) == ["paging", "threads"]
+        assert len(library.entries()) == 2
 
 
 def test_relative_and_absolute_paths_are_one_file(
@@ -147,11 +170,98 @@ def test_failed_embedding_keeps_earlier_version(tmp_path: Path) -> None:
         assert contents(library) == ["old"]
 
 
+def fail_on_call(
+    monkeypatch: pytest.MonkeyPatch,
+    library: QdrantLibrary,
+    method: str,
+    number: int,
+    error: BaseException,
+) -> None:
+    """Make one call to the library's client fail."""
+
+    original = getattr(library._client, method)
+    calls = 0
+
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        if calls == number:
+            raise error
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(library._client, method, wrapper)
+
+
+@pytest.mark.parametrize("document_id", ["same", "edited"])
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (sqlite3.OperationalError("disk is full"), VectorStoreError),
+        (KeyboardInterrupt(), KeyboardInterrupt),
+    ],
+    ids=["disk full", "stopped"],
+)
+def test_interrupted_update_keeps_earlier_version(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    document_id: str,
+    error: BaseException,
+    expected: type[BaseException],
+) -> None:
+    path = tmp_path / "book.pdf"
+    old = [f"old {index}" for index in range(100)]
+
+    with open_library(tmp_path) as library:
+        library.add(make_document("same", *old), path)
+        fail_on_call(monkeypatch, library, "upsert", 2, error)
+
+        with pytest.raises(expected):
+            library.add(make_document(document_id, *["new"] * 100), path)
+
+    with open_library(tmp_path) as library:
+        assert contents(library) == old
+
+
+def test_leftovers_are_one_removable_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "book.pdf"
+
+    with open_library(tmp_path) as library:
+        library.add(make_document("before", "old"), path)
+        fail_on_call(
+            monkeypatch, library, "delete", 1, sqlite3.OperationalError("disk is full")
+        )
+
+        with pytest.raises(VectorStoreError, match="disk is full"):
+            library.add(make_document("after", "new"), path)
+
+        assert len(library.entries()) == 1
+
+        library.remove(str(path))
+
+        assert contents(library) == []
+
+
+def test_damaged_library(tmp_path: Path) -> None:
+    folder = tmp_path / "library"
+    folder.mkdir()
+    (folder / "meta.json").write_text("")
+
+    with pytest.raises(VectorStoreError, match="could not be opened"):
+        open_library(tmp_path)
+
+
+def test_invalid_server_address() -> None:
+    with pytest.raises(VectorStoreError, match="http://localhost:abc"):
+        QdrantLibrary("http://localhost:abc", WordEmbeddings())
+
+
 def test_remove(tmp_path: Path) -> None:
     with open_library(tmp_path) as library:
         library.add(make_document("a", "paging"), tmp_path / "a.pdf")
         library.add(make_document("b", "threads"), tmp_path / "b.pdf")
-        library.remove("a")
+        library.remove(str(tmp_path / "a.pdf"))
 
         assert contents(library) == ["threads"]
 

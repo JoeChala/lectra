@@ -27,7 +27,7 @@ class FakeLibrary:
     def entries(self) -> list[LibraryEntry]:
         if not self._chunks:
             return []
-        return [LibraryEntry("doc", "notes.txt", "/notes.txt", "prose", 3)]
+        return [LibraryEntry("notes.txt", "/notes.txt", "prose", 3)]
 
     def retrieve(self, query: str, *, top_k: int = 5) -> list[RetrievedChunk]:
         return [RetrievedChunk(chunk, 0.5) for chunk in self._dense[:top_k]]
@@ -75,7 +75,7 @@ def test_hybrid_can_return_many_results() -> None:
 
 
 def make_entry(path: Path) -> LibraryEntry:
-    return LibraryEntry(str(path), path.name, str(path), "prose", 1)
+    return LibraryEntry(path.name, str(path), "prose", 1)
 
 
 def test_find_by_name(tmp_path: Path) -> None:

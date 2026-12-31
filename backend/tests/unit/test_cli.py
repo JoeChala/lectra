@@ -142,6 +142,31 @@ def test_errors_are_one_line(lectra: Lectra) -> None:
         assert "Traceback" not in errors
 
 
+def test_copies_are_both_searchable(lectra: Lectra) -> None:
+    first = lectra.text("week1.txt", "Paging uses frames.")
+    second = lectra.text("week2.txt", "Paging uses frames.")
+    lectra("add", first, second)
+
+    output = lectra("search", "paging")[1]
+
+    assert "week1.txt" in output
+    assert "week2.txt" in output
+
+
+def test_stopping_is_quiet(lectra: Lectra) -> None:
+    class StoppedEmbeddings(WordEmbeddings):
+        def embed_documents(self, texts: list[str]) -> list[list[float]]:
+            raise KeyboardInterrupt
+
+    path = lectra.text("notes.txt", "Threads share resources.")
+
+    assert lectra("add", path, embeddings=StoppedEmbeddings()) == (
+        130,
+        "",
+        "Stopped.\n",
+    )
+
+
 @pytest.mark.parametrize("value", ["0", "-1", "many"])
 def test_top_k_must_be_positive(lectra: Lectra, value: str) -> None:
     with pytest.raises(SystemExit):
