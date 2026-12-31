@@ -19,7 +19,8 @@ On the 60 benchmark questions and 10 chunks, with `nomic-embed-text`:
 | Best strategy per question | 57/60 | | |
 
 The 56 is optimistic, because the pattern was found on these questions. Tuning on part
-of them and scoring on the rest gave about 54.7. The gain over hybrid is one to three
+of them and scoring on the rest gave about 54.7. That came from a one-off analysis
+(repeated 5-fold splits) whose script was not kept. The gain over hybrid is one to three
 questions, which is too few to be proof.
 
 ## The rule
@@ -108,6 +109,11 @@ Original 60 questions, where the pattern was found:
 
 Against hybrid, the rule fixed 4 and broke 1 of the original questions, and fixed 1 and
 broke 1 of the new ones. The required net gain on the new questions was 3.
+
+Compared with dense alone, switching to keywords fixed 4 and broke none of the original
+questions, but fixed 1 and broke 2 of the new ones. Dense and hybrid are too close to
+separate: each gets 79 of all 91 questions. Hybrid stays the default because that was
+agreed beforehand, not because it was shown to be better than dense.
 
 Laya scored below always using hybrid on both sets. These questions have now been seen,
 so any later rule needs fresh ones.
