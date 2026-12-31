@@ -24,7 +24,7 @@ class BM25Retriever:
         self._document_frequencies = self._build_document_frequencies()
         self._average_document_length = sum(
             len(tokens) for tokens in self._tokenized_chunks
-        ) / len(self._tokenized_chunks)
+        ) / max(1, len(self._tokenized_chunks))
 
     def retrieve(
         self,
@@ -32,7 +32,7 @@ class BM25Retriever:
         *,
         top_k: int = 5,
     ) -> list[RetrievedChunk]:
-        """Retrieve the most relevant chunks using BM25."""
+        """Retrieve the most relevant chunks that share words with the query."""
 
         query_tokens = self._tokenize(query)
         scores = [
@@ -51,6 +51,7 @@ class BM25Retriever:
                 score=scores[index],
             )
             for index in ranked_indices
+            if scores[index] > 0
         ]
 
     def _score(

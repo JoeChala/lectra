@@ -11,8 +11,12 @@ dependencies = [
     "langchain-text-splitters>=1.1.2",
     "laya>=0.3.22",
     "numpy>=2.5.3",
+    "pymupdf>=2.3",
     "qdrant-client>=1.19.1",
 ]
+
+[project.scripts]
+lectra = "lectra.cli:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -36,6 +40,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.pyrefly]
+search-path = ["src", "tests/unit"]
 project-includes = [
     "**/*.py*",
     "**/*.ipynb",
