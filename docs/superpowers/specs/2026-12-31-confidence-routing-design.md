@@ -80,3 +80,34 @@ no matching keywords, one or no dense results, and a caller asking for one resul
 ## Left to the builder
 
 File layout and names not given above.
+
+## Result
+
+**Verdict: FAIL.** Hybrid stays the recommended choice. The cutoff was not changed after
+the new questions were run.
+
+Original 60 questions, where the pattern was found:
+
+| Method | Top-1 | Recall@3 | MRR |
+|---|---|---|---|
+| Dense | 52/60 | 0.967 | 0.911 |
+| Keyword | 46/60 | 0.942 | 0.847 |
+| Hybrid | 53/60 | 0.975 | 0.931 |
+| Confidence | 56/60 | 0.983 | 0.958 |
+| Laya | 50/60 | 0.975 | 0.900 |
+
+31 new questions, 30 written by Claude and one by the user:
+
+| Method | Top-1 | Recall@3 | MRR |
+|---|---|---|---|
+| Dense | 27/31 | 0.968 | 0.919 |
+| Keyword | 18/31 | 0.839 | 0.710 |
+| Hybrid | 26/31 | 0.935 | 0.887 |
+| Confidence | 26/31 | 0.968 | 0.898 |
+| Laya | 23/31 | 0.903 | 0.812 |
+
+Against hybrid, the rule fixed 4 and broke 1 of the original questions, and fixed 1 and
+broke 1 of the new ones. The required net gain on the new questions was 3.
+
+Laya scored below always using hybrid on both sets. These questions have now been seen,
+so any later rule needs fresh ones.
